@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#A8CBB7">
+  <meta name="description" content="ZeroStressFamily · Tu espacio familiar">
+  <link rel="icon" href="assets/zerostressfamily-mark.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>ZeroStressFamily</title>
+</head>
+<body class="zsf-locked">
+<div class="app-shell">
+  <header class="topbar">
+ <button class="icon-button" id="todayBtn" aria-label="Ir a hoy">⌂</button>
+ <div class="brand">
+    <img src="assets/zerostressfamily-mark.svg" alt="ZeroStressFamily">
+<div class="brand-year-wrap">
+  <div class="family-name-display" id="familyNameDisplay">Mi familia</div>
+  <div class="brand-year" id="yearTitle">2026</div>
+  <div class="anniversary-badge" id="anniversaryBadge" hidden>✦ 20.º ANIVERSARIO ✦</div>
+</div>
+</div>
+  </header>
+  <div id="userBar" class="user-bar" hidden>
+    <div class="user-menu-wrap">
+      <button type="button" id="userMenuBtn" class="user-menu-button" aria-expanded="false" aria-controls="userMenu">
+        <span id="currentUserName" aria-live="polite"></span><span class="user-menu-chevron">▾</span>
+      </button>
+      <div id="userMenu" class="user-menu" hidden>
+        <button type="button" class="user-menu-item" id="menuReminders">🔔 <span>Mis recordatorios</span></button>
+        <button type="button" class="user-menu-item" id="menuPassword">🔑 <span>Cambiar contraseña</span></button>
+        <button type="button" class="user-menu-item admin-only" id="menuAdmin" hidden>⚙️ <span>Administración</span></button>
+        <div class="user-menu-divider"></div>
+        <button type="button" class="user-menu-item logout-menu-item" id="logoutBtn">🚪 <span>Salir</span></button>
+      </div>
+    </div>
+  </div>
+<span id="themeTitle" hidden>Nuestra historia, nuestros momentos</span>
+  <nav class="tabs" aria-label="Secciones">
+    <button class="tab active" data-view="calendar">📅 Calendario</button>
+    <button class="tab" data-view="agenda">👨‍👩‍👧 Agenda</button>
+    <button class="tab" data-view="tree">🪾 Árbol</button>
+    <button class="tab" data-view="challenges" id="challengesTab" hidden>🎯 Retos</button>
+  </nav>
+
+
+  <!-- Pantalla de acceso / bienvenida -->
+  <section id="authScreen" class="auth-screen" aria-label="Acceso a ZeroStressFamily">
+    <div class="auth-card">
+      <div class="auth-header">
+        <img src="assets/zerostressfamily-mark.svg" alt="ZeroStressFamily" class="auth-logo">
+        <span class="eyebrow">TU ESPACIO FAMILIAR</span>
+      </div>
+
+      <h1 id="authTitle">Bienvenidos a ZeroStressFamily</h1>
+      <p id="authSubtitle">Configura el espacio privado de tu familia y empieza a compartir fechas y recuerdos.</p>
+
+
+      <div class="auth-welcome-actions"><button type="button" class="primary-button" id="startFamilySetup">Configurar mi familia</button><button type="button" class="text-button" id="enterExistingFamily" hidden>Entrar en mi familia</button></div>
+      <p id="authMessage" class="auth-message" role="alert"></p>
+    </div>
+  </section>
+
+  <main>
+    <section id="calendarView" class="view active">
+      <section id="familyNoticeBanner" class="family-notice-banner" hidden aria-live="polite"></section>
+
+      <section class="today-celebrations" aria-live="polite" aria-labelledby="todayCelebrationsTitle">
+        <div class="today-celebrations-heading">
+        <h2 id="todayCelebrationsTitle">Hoy celebramos...</h2>
+        </div>
+        <div id="todayCelebrationsList" class="today-celebrations-list"></div>
+      </section>
+
+      <section class="quick-grid">
+        <article class="info-card birthday-card">
+          <div class="card-icon">🎂</div>
+          <div>
+            <span class="card-label">PRÓXIMA CELEBRACIÓN</span>
+            <strong id="nextBirthdayName">Consulta el calendario familiar</strong>
+            <span id="nextBirthdayDate">desde Configuración</span>
+          </div>
+        </article>
+        <article class="info-card reminder-card" id="nextReminderCard">
+          <div class="card-icon">🔔</div>
+          <div>
+            <span class="card-label">PRÓXIMO RECORDATORIO</span>
+            <strong id="nextReminderTitle">No hay recordatorios</strong>
+            <span id="nextReminderDate">Los recordatorios los gestiona el administrador</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="search-panel calendar-search-panel">
+        <label class="search-box" for="calendarSearch">
+          <span>🔎</span>
+          <input id="calendarSearch" type="search" placeholder="Buscar cumpleaños o santo por nombre">
+        </label>
+        <div id="calendarSearchResults" class="search-results"></div>
+      </section>
+
+      <section class="calendar-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">CALENDARIO</span>
+            <h2 id="monthTitle">Enero</h2>
+          </div>
+          <div class="month-controls">
+            <button class="round-button" id="prevMonth" aria-label="Mes anterior">‹</button>
+            <button class="today-button" id="monthToday">Hoy</button>
+            <button class="round-button" id="nextMonth" aria-label="Mes siguiente">›</button>
+          </div>
+        </div>
+        <div class="calendar-card">
+          <div class="weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot birthday"></i>Cumpleaños</span>
+          <span><i class="dot saint"></i>Santo</span>
+          <span><i class="dot reminder"></i>Recordatorio</span>
+        </div>
+      </section>
+
+      <section class="month-detail">
+        <div class="section-heading compact">
+          <div><span class="eyebrow">ESTE MES</span><h2 id="detailTitle">Fechas importantes</h2></div>
+        </div>
+        <div id="monthEvents" class="event-list" role="tabpanel"></div>
+      </section>
+    </section>
+
+    <section id="agendaView" class="view">
+      <section class="page-heading">
+        <span class="eyebrow">AGENDA FAMILIAR</span>
+        <h2>La familia</h2>
+        <p>Direcciones, teléfonos y correos, todo en un mismo sitio.</p>
+      </section>
+      <label class="search-box agenda-search-box" for="agendaSearch">
+        <span>🔎</span>
+        <input id="agendaSearch" type="search" placeholder="Buscar por nombre, teléfono o email">
+      </label>
+      <div id="contactsList" class="contacts-list"></div>
+    </section>
+
+    <section id="remindersView" class="view">
+      <section class="page-heading">
+        <span class="eyebrow">ORGANIZACIÓN</span>
+        <h2>Recordatorios</h2>
+        <p>Añade un recordatorio personal para no olvidar una fecha importante.</p>
+      </section>
+      <div class="reminder-toolbar">
+        <button class="primary-button" id="addReminder">＋ Añadir recordatorio</button>
+      </div>
+      <div id="remindersList" class="reminders-list"></div>
+    </section>
+
+    <section id="adminView" class="view admin-view">
+      <section class="page-heading">
+        <span class="eyebrow">ADMINISTRACIÓN</span>
+        <h2>Administración familiar</h2>
+        <p>Desde aquí puedes configurar los datos, las fechas, el árbol y los avisos de tu familia.</p>
+      </section>
+
+      <section class="admin-section zsf-admin-section">
+        <div class="section-heading compact"><div><span class="eyebrow">IDENTIDAD</span><h3>Tu familia</h3></div></div>
+        <form id="familySettingsForm" class="zsf-form-grid">
+          <label>Nombre de la familia<input id="familyNameInput" maxlength="70" required placeholder="Familia Somacarrera"></label>
+          <label>Lema o frase<input id="familyThemeInput" maxlength="100" placeholder="Nuestra historia, nuestros momentos"></label>
+          <label>Año del calendario<input id="familyYearInput" type="number" min="2020" max="2100" required></label>
+          <label class="zsf-check-label"><input id="challengesEnabledInput" type="checkbox"> Activar módulo Retos (opcional)</label>
+          <div class="zsf-form-actions"><button class="primary-button" type="submit">Guardar configuración</button><span id="familySettingsMessage" class="auth-message" aria-live="polite"></span></div>
+        </form>
+      </section>
+      <section class="admin-section zsf-admin-section">
+        <div class="section-heading compact"><div><span class="eyebrow">CENSO FAMILIAR</span><h3>Miembros y fechas</h3></div></div>
+        <form id="memberForm" class="zsf-form-grid">
+          <input id="memberIdInput" type="hidden">
+          <label>Nombre y apellidos<input id="memberNameInput" maxlength="100" required placeholder="Nombre completo"></label>
+          <label>Fecha de nacimiento<input id="memberBirthdayInput" type="date"></label>
+          <label>Santo (día/mes)<input id="memberSaintInput" placeholder="19/09" maxlength="5"></label>
+          <label>Teléfono<input id="memberPhoneInput" type="tel"></label>
+          <label>Correo electrónico<input id="memberEmailInput" type="email"></label>
+          <label>Dirección<input id="memberAddressInput" maxlength="180"></label>
+          <label>Madre / progenitor 1<select id="memberParent1Input"><option value="">Sin asignar</option></select></label>
+          <label>Padre / progenitor 2<select id="memberParent2Input"><option value="">Sin asignar</option></select></label>
+          <label class="zsf-wide">Notas (opcional)<textarea id="memberNotesInput" rows="2" maxlength="500"></textarea></label>
+          <div class="zsf-form-actions zsf-wide"><button class="primary-button" type="submit" id="saveMemberBtn">Añadir familiar</button><button class="secondary-button" type="button" id="cancelMemberEdit" hidden>Cancelar edición</button><span id="memberFormMessage" class="auth-message" aria-live="polite"></span></div>
+        </form>
+        <div id="familyMembersAdminList" class="family-members-admin-list"></div>
+      </section>
+      <section class="admin-section zsf-admin-section">
+        <div class="section-heading compact"><div><span class="eyebrow">COMUNICACIÓN</span><h3>Avisos familiares</h3></div></div>
+        <form id="noticeForm" class="zsf-form-grid">
+          <input id="noticeIdInput" type="hidden">
+          <label>Título<input id="noticeTitleInput" maxlength="90" required placeholder="Reunión familiar"></label>
+          <label>Mostrar desde<input id="noticeStartInput" type="datetime-local"></label>
+          <label class="zsf-wide">Mensaje<textarea id="noticeMessageInput" rows="3" maxlength="600" required placeholder="Información para toda la familia"></textarea></label>
+          <label class="zsf-check-label"><input id="noticeEnabledInput" type="checkbox" checked> Aviso activo</label>
+          <div class="zsf-form-actions zsf-wide"><button class="primary-button" type="submit">Guardar aviso</button><button class="secondary-button" type="button" id="cancelNoticeEdit" hidden>Cancelar</button></div>
+        </form>
+        <div id="familyNoticesAdminList" class="family-members-admin-list"></div>
+      </section>
+      <section class="admin-section zsf-admin-section">
+        <div class="section-heading compact"><div><span class="eyebrow">DATOS</span><h3>Respaldo de la familia</h3></div></div>
+        <p class="challenge-note">En esta versión piloto, los datos se guardan en este navegador. Puedes exportarlos para conservar una copia o importarlos en otro dispositivo.</p>
+        <div class="zsf-form-actions"><button type="button" class="secondary-button" id="exportFamilyData">Exportar datos (.json)</button><label class="secondary-button zsf-import-label">Importar datos<input type="file" id="importFamilyData" accept="application/json" hidden></label><button type="button" class="secondary-button danger-outline" id="resetFamilyData">Vaciar familia</button></div>
+        <p id="backupMessage" class="auth-message" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <section id="challengesView" class="view">
+      <section class="page-heading"><span class="eyebrow">PARTICIPACIÓN FAMILIAR</span><h2>Retos</h2><p>Pequeñas propuestas para compartir tiempo y experiencias. Este módulo es opcional.</p></section>
+      <section class="admin-section zsf-admin-section">
+        <form id="challengeForm" class="zsf-form-grid">
+          <label>Reto<input id="challengeTitleInput" maxlength="100" required placeholder="Ej. Organizar una comida familiar"></label>
+          <label>Fecha límite (opcional)<input id="challengeDueInput" type="date"></label>
+          <label class="zsf-wide">Descripción<textarea id="challengeDescriptionInput" rows="2" maxlength="400" placeholder="¿En qué consiste?"></textarea></label>
+          <div class="zsf-form-actions zsf-wide"><button type="submit" class="primary-button">Añadir reto</button></div>
+        </form>
+      </section>
+      <div id="challengesList" class="family-members-admin-list"></div>
+    </section>
+
+    <section id="treeView" class="view">
+      <section class="page-heading">
+        <span class="eyebrow">HISTORIA FAMILIAR</span>
+        <h2>Árbol genealógico</h2>
+      </section>
+      <p class="tree-intro">El árbol se construirá automáticamente con los parentescos que configures en Administración.</p>
+      <div class="family-tree-card"><div id="familyTreeCanvas" class="family-tree-canvas"><div class="empty">Todavía no hay familiares en el árbol.</div></div></div>
+    </section>
+  </main>
+
+  <dialog id="reminderDialog">
+    <div class="dialog-header">
+      <div><span class="eyebrow">RECORDATORIO PERSONAL</span><h2>No olvidarlo</h2></div>
+      <button class="close-button" id="closeReminder" aria-label="Cerrar">×</button>
+    </div>
+    <form id="reminderForm">
+      <label>Buscar persona
+        <input id="reminderPersonSearch" type="search" placeholder="Escribe un nombre..." autocomplete="off">
+      </label>
+      <label>¿A quién quieres felicitar?
+        <select id="reminderPerson" required></select>
+      </label>
+      <label>¿Qué quieres recordar?
+        <select id="reminderType" required>
+          <option value="birthday" selected>🎂 Cumpleaños</option>
+          <option value="saint">😇 Santo</option>
+        </select>
+      </label>
+      <div class="helper" id="reminderPreview">El recordatorio se programará para la próxima fecha.</div>
+      <label>Fecha
+        <input id="reminderDate" type="date" required>
+      </label>
+      <label>Hora (opcional)
+        <input id="reminderTime" type="text" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="HH:MM" aria-describedby="reminderTimeHelp">
+        <small id="reminderTimeHelp" class="field-help">Formato de 24 horas, por ejemplo 11:00.</small>
+      </label>
+      <label>Nota (opcional)
+        <input id="reminderNote" type="text" placeholder="Ej. Llamar por la tarde">
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-button" id="cancelReminder">Cancelar</button>
+        <button type="submit" class="primary-button">Guardar recordatorio</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="birthdayPopup" class="birthday-popup">
+    <div class="popup-content">
+      <div class="popup-icon">🎉</div>
+      <span class="eyebrow">HOY EN FAMILIA</span>
+      <h2 id="popupTitle">No te olvides de felicitar a...</h2>
+      <p id="popupText"></p>
+      <button class="primary-button" id="closeBirthdayPopup">¡Lo tengo!</button>
+    </div>
+  </dialog>
+
+  <dialog id="familySetupDialog" class="identity-dialog family-setup-dialog">
+    <div class="dialog-header"><div><span class="eyebrow">PRIMEROS PASOS</span><h2>Configura tu familia</h2></div></div>
+    <p class="identity-intro">Empezamos con un espacio vacío. Estos datos se podrán cambiar más adelante.</p>
+    <form id="familySetupForm" class="zsf-form-grid">
+      <label>Nombre de la familia<input id="setupFamilyName" required maxlength="70" placeholder="Familia Somacarrera"></label>
+      <label>Tu nombre (administrador/a)<input id="setupAdminName" required maxlength="80" placeholder="Tu nombre"></label>
+      <label class="zsf-wide">Lema familiar (opcional)<input id="setupFamilyTheme" maxlength="100" placeholder="Nuestra historia, nuestros momentos"></label>
+      <div class="zsf-form-actions zsf-wide"><button class="primary-button" type="submit">Crear espacio familiar</button></div>
+    </form>
+  </dialog>
+  <footer><span>ZeroStressFamily</span></footer>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="family-admin.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>

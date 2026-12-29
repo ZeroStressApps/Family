@@ -1,0 +1,654 @@
+const MONTHS=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const DAILY_CELEBRATION_PHRASES=["La vida, que ya es bastante motivo.", "Los pequeños momentos que nos hacen felices.", "Que estamos aquí y podemos compartir.", "Los días tranquilos y las buenas noticias.", "Las nuevas oportunidades que trae cada mañana.", "Las cosas sencillas que hacen grande la vida.", "Las ganas de seguir sumando momentos.", "Todo lo bueno que todavía está por llegar.", "Los ratos en familia, aunque a veces sean un caos.", "Las sobremesas que nunca tienen fin.", "Las risas que compartimos juntos.", "Los abrazos que siempre llegan a tiempo.", "Tener personas con las que contar.", "Las reuniones familiares y las historias de siempre.", "Los recuerdos que seguimos construyendo.", "Estar cerca, aunque a veces estemos lejos.", "Las buenas pelis y las mejores series.", "Un café sin prisas.", "Los domingos de sofá, peli y manta.", "Una buena comida en buena compañía.", "Las canciones que nos sabemos de memoria.", "Los viajes que soñamos y los que ya vivimos.", "Los paseos sin rumbo y las conversaciones inesperadas.", "Los días de sol y las tardes junto al mar.", "Las tonterías que nos hacen reír.", "Las anécdotas que nunca nos cansamos de contar.", "Las locuras familiares que algún día serán leyenda.", "Reírnos de nosotros mismos.", "Los planes improvisados que salen mejor de lo esperado.", "Que todavía nos queden tantas cosas por hacer.", "Los nuevos comienzos.", "Los sueños que siguen pendientes.", "Las segundas oportunidades.", "La gente bonita que se cruza en nuestro camino.", "Los proyectos que nos ilusionan.", "La capacidad de volver a empezar.", "Las sorpresas que todavía no conocemos.", "Que hoy es hoy y hay que aprovecharlo.", "Que siempre hay algo bueno que brindar.", "¡Que estamos vivos y eso ya merece una celebración!"];
+
+function dailyCelebrationPhrase(date=new Date()){
+  const dayNumber=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
+  const index=((dayNumber%DAILY_CELEBRATION_PHRASES.length)+DAILY_CELEBRATION_PHRASES.length)%DAILY_CELEBRATION_PHRASES.length;
+  return DAILY_CELEBRATION_PHRASES[index];
+}
+let activeMonthDetailTab="dates";
+const REMINDERS_KEY="zerostressfamily-reminders-v1";
+const POPUP_KEY="zerostressfamily-shown-reminders-v1";
+function reminderDisplayTitle(title){return String(title||"").replace(/\s·\s/g," ");}
+let REMINDER_USER_UID="";
+let REMINDER_USER_NAME="";
+let EDITING_REMINDER_ID="";
+
+function reminderStorageKey(){
+  return REMINDER_USER_UID ? `${REMINDERS_KEY}:${REMINDER_USER_UID}` : null;
+}
+function popupStorageKey(){
+  return REMINDER_USER_UID ? `${POPUP_KEY}:${REMINDER_USER_UID}` : null;
+}
+function cacheReminders(){
+  const key=reminderStorageKey();
+  if(!key)return;
+  try{localStorage.setItem(key,JSON.stringify(data.reminders));}catch(e){console.warn("ZeroStressFamily: no se pudo guardar la copia local",e)}
+}
+function readCachedReminders(){
+  const key=reminderStorageKey();
+  if(!key)return [];
+  try{
+    const parsed=JSON.parse(localStorage.getItem(key)||"[]");
+    return Array.isArray(parsed)?parsed:[];
+  }catch(e){return []}
+}
+
+function setReminderUser(userOrUid, memberName=""){
+  const uid=typeof userOrUid==="string"?userOrUid:(userOrUid?.uid||"");
+  REMINDER_USER_UID=uid;
+  REMINDER_USER_NAME=String(memberName||"");
+  if(!uid){
+    data.reminders=[];
+    render();
+    return;
+  }
+
+  data.reminders=readCachedReminders();
+  render();
+}
+window.ZSF_SET_REMINDER_USER=setReminderUser;
+const $=s=>document.querySelector(s);
+
+function clone(o){return JSON.parse(JSON.stringify(o))}
+
+function loadReminders(){
+  return readCachedReminders();
+}
+
+async function saveReminders(){
+  cacheReminders();
+}
+
+// En el prototipo local, los recordatorios se guardan en el navegador.
+// La sincronización multi-dispositivo se incorporará en la fase Firebase.
+
+let data={
+  familyName:ZSF_DEFAULT_DATA.familyName||"Mi familia",
+  year:Number(ZSF_DEFAULT_DATA.year)||new Date().getFullYear(),
+  theme:ZSF_DEFAULT_DATA.theme||"Nuestra historia, nuestros momentos",
+  people:[],
+  reminders:[],
+  notices:[],
+  challenges:[],
+  modules:{challenges:false}
+};
+
+// La capa de entrada carga los datos de la familia activa en esta instancia.
+window.ZSF_LOAD_FAMILY_DATA=function(remoteData){
+  if(!remoteData || !Array.isArray(remoteData.people)) throw new Error("Los datos familiares de Firestore no tienen el formato esperado.");
+  data.year=Number(remoteData.year)||2026;
+  data.theme=String(remoteData.theme||"Nuestra familia");
+  data.familyName=String(remoteData.familyName||"Mi familia");
+  data.notices=Array.isArray(remoteData.notices)?remoteData.notices:[];
+  data.challenges=Array.isArray(remoteData.challenges)?remoteData.challenges:[];
+  data.modules={challenges:false,...(remoteData.modules||{})};
+  data.people=normalizeFamilyPeople(remoteData.people);
+  data.reminders=Array.isArray(remoteData.reminders)?remoteData.reminders:[];
+  viewDate=new Date(data.year,new Date().getMonth(),1);
+  render();
+};
+window.ZSF_GET_DATA=()=>data;
+window.ZSF_UPDATE_DATA=(next)=>{ data={...data,...next}; if(next.year)viewDate=new Date(data.year,new Date().getMonth(),1); render(); };
+window.ZSF_REFRESH=()=>render();
+
+let viewDate=new Date(data.year,new Date().getMonth(),1);
+function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+function initials(name){return String(name||"?").split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()}
+function normalizeFamilyPeople(source){
+  return (Array.isArray(source)?source:[]).map((person,index)=>({
+    id: person.id || `member-${index+1}`,
+    name: String(person.name||"").trim(),
+    birthday: String(person.birthday||""),
+    saint: String(person.saint||""),
+    phone: String(person.phone||""),
+    email: String(person.email||""),
+    address: String(person.address||""),
+    address2: String(person.address2||""),
+    parent1Id: String(person.parent1Id||""),
+    parent2Id: String(person.parent2Id||""),
+    notes: String(person.notes||""),
+    calendarOnly: !!person.calendarOnly
+  }));
+}
+function personDisplayName(p){ return String(p?.name||"").trim(); }
+function memorialEvents(y,m,d){ return []; }
+function saintDate(v){
+  const m=String(v||"").trim().match(/^(\d{1,2})[\/-](\d{1,2})$/);
+  return m?{day:Number(m[1]),month:Number(m[2])}:null;
+}
+function birthdayDate(p,year){
+  if(!p.birthday)return null;
+  const d=new Date(p.birthday+"T00:00:00");
+  return new Date(year,d.getMonth(),d.getDate());
+}
+function saintDateFor(p,year){
+  const s=saintDate(p.saint);
+  return s?new Date(year,s.month-1,s.day):null;
+}
+function dateKey(y,m,d){return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`}
+function nextAnnualDate(p,type,from=new Date()){
+  const y=from.getFullYear();
+  let d=type==="birthday"?birthdayDate(p,y):saintDateFor(p,y);
+  if(!d)return null;
+  const today=new Date(y,from.getMonth(),from.getDate());
+  if(d<today)d=type==="birthday"?birthdayDate(p,y+1):saintDateFor(p,y+1);
+  return d;
+}
+function render(){
+  const currentYear=viewDate.getFullYear();
+  if(currentYear!==2027) activeMonthDetailTab="dates";
+  $("#yearTitle").textContent=currentYear;
+  const anniversaryBadge=$("#anniversaryBadge");
+  if(anniversaryBadge) anniversaryBadge.hidden=true;
+  $("#themeTitle").textContent=data.theme;
+  $("#monthTitle").textContent=MONTHS[viewDate.getMonth()];
+  const familyTitle=$("#familyNameDisplay"); if(familyTitle) familyTitle.textContent=data.familyName||"Mi familia";
+  renderTodayCelebrations();
+  renderCalendar();renderMonthEvents();renderNextBirthday();renderNextReminder();
+  renderContacts();renderReminders();renderCalendarSearch("");
+  if(typeof window.ZSF_RENDER_TREE==="function") window.ZSF_RENDER_TREE();
+  if(typeof window.ZSF_RENDER_NOTICES==="function") window.ZSF_RENDER_NOTICES();
+  if(typeof window.ZSF_RENDER_CHALLENGES==="function") window.ZSF_RENDER_CHALLENGES();
+  checkDueReminders();
+}
+function eventsFor(y,m,d){
+  const out=[];
+  data.people.forEach(p=>{
+    const b=birthdayDate(p,y);
+    if(b&&b.getMonth()+1===m&&b.getDate()===d)out.push({type:"birthday",title:personDisplayName(p)});
+    const s=saintDateFor(p,y);
+    if(s&&s.getMonth()+1===m&&s.getDate()===d)out.push({type:"saint",title:personDisplayName(p)});
+  });
+  data.reminders.forEach(r=>{
+    if(r.date===dateKey(y,m,d)&&!r.done)out.push({type:"reminder",title:r.title});
+  });
+  return out;
+}
+
+function renderTodayCelebrations(){
+  const now=new Date(),items=eventsFor(now.getFullYear(),now.getMonth()+1,now.getDate())
+    .filter(e=>e.type==="birthday"||e.type==="saint"||e.type==="memorial");
+  const list=$("#todayCelebrationsList");
+  if(!list)return;
+  $("#todayCelebrationsTitle").textContent="Hoy celebramos...";
+  list.innerHTML=items.length?items.map(e=>`<article class="today-celebration-item ${e.type}"><span class="today-celebration-icon" aria-hidden="true">${e.type==="birthday"?"🎂":e.type==="memorial"?"🕯️":"😇"}</span><div><strong>${esc(e.title.replace(/^🎂 /,""))}</strong><span>${e.type==="birthday"?"Cumpleaños":e.type==="memorial"?"En recuerdo":""}</span></div></article>`).join(""):`<p class="today-celebrations-empty">${esc(dailyCelebrationPhrase(now))}</p>`;
+}
+
+function renderCalendar(){
+  const grid=$("#calendarGrid");grid.innerHTML="";
+  const y=viewDate.getFullYear(),m=viewDate.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prev=new Date(y,m,0).getDate();
+  for(let i=0;i<42;i++){
+    const offset=i-start+1;let dn=offset,cm=m,cy=y;
+    if(offset<1){dn=prev+offset;cm=m-1;if(cm<0){cm=11;cy--}}
+    else if(offset>days){dn=offset-days;cm=m+1;if(cm>11){cm=0;cy++}}
+    const cell=document.createElement("div");cell.className="day"+(cm!==m?" other-month":"");
+    const now=new Date();
+    if(cy===now.getFullYear()&&cm===now.getMonth()&&dn===now.getDate())cell.classList.add("today");
+    cell.innerHTML=`<div class="day-number">${dn}</div><div class="day-events"></div>`;
+    const wrap=cell.querySelector(".day-events"),events=eventsFor(cy,cm+1,dn);
+    events.slice(0,3).forEach(e=>{const p=document.createElement("div");p.className=`event-pill ${e.type}`;const icon=e.type==="saint"?"😇":e.type==="memorial"?"🕯️":"🎂";const name=document.createElement("span");name.className="event-name";name.textContent=e.type==="reminder"?e.title.replace(/\s·\s/g," ").replace(/\bcumpleaños\b/gi,"cumple"):e.title;const ico=document.createElement("span");ico.className="event-icon";ico.textContent=icon;p.append(ico,name);wrap.appendChild(p)});
+    if(events.length>3){const p=document.createElement("div");p.className="event-pill more";p.textContent=`+${events.length-3} más`;wrap.appendChild(p)}
+    grid.appendChild(cell);
+  }
+}
+function renderMonthEvents(){
+  const m=viewDate.getMonth()+1,y=viewDate.getFullYear(),items=[];
+  data.people.forEach(p=>{
+    const d=birthdayDate(p,y);
+    if(d&&d.getMonth()+1===m)items.push({day:d.getDate(),icon:"🎂",title:personDisplayName(p),detail:"Cumpleaños"});
+    const s=saintDateFor(p,y);
+    if(s&&s.getMonth()+1===m)items.push({day:s.getDate(),icon:"😇",title:personDisplayName(p),detail:"Santo"});
+  });
+  data.reminders.filter(r=>!r.done&&r.date.startsWith(`${y}-${String(m).padStart(2,"0")}-`)).forEach(r=>items.push({day:Number(r.date.slice(-2)),icon:"🔔",title:reminderDisplayTitle(r.title),detail:r.time?`${r.date.slice(-2)} de ${MONTHS[m-1].toLowerCase()} · ${r.time}`:`${r.date.slice(-2)} de ${MONTHS[m-1].toLowerCase()}`}));
+  items.sort((a,b)=>a.day-b.day);
+  const eventsPanel=$("#monthEvents");
+  if(eventsPanel)eventsPanel.hidden=false;
+  activeMonthDetailTab="dates";
+  $("#detailTitle").textContent="Fechas importantes de "+MONTHS[m-1].toLowerCase();
+  eventsPanel.innerHTML=items.length?items.map(i=>`<div class="event-item"><div class="event-date">${i.icon}<br>${i.day}</div><div><strong>${esc(i.title)}</strong><span>${esc(i.detail)}</span></div></div>`).join(""):`<div class="empty">Todavía no hay fechas configuradas para este mes.</div>`;
+}
+function renderNextBirthday(){
+  const today=new Date();
+  const fromTomorrow=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+  const candidates=[];
+  data.people.forEach(p=>{
+    const birthday=nextAnnualDate(p,"birthday",fromTomorrow);
+    const saint=nextAnnualDate(p,"saint",fromTomorrow);
+    if(birthday)candidates.push({person:p,date:birthday,type:"birthday"});
+    if(saint)candidates.push({person:p,date:saint,type:"saint"});
+  });
+  candidates.sort((a,b)=>a.date-b.date);
+  const next=candidates[0];
+  const nameEl=$("#nextBirthdayName");
+  const dateEl=$("#nextBirthdayDate");
+  const card=nameEl?.closest(".info-card");
+  if(card){
+    const icon=card.querySelector(".card-icon");
+    if(icon)icon.textContent=next?(next.type==="birthday"?"🎂":"😇"):"🎉";
+  }
+  if(!next){
+    nameEl.textContent="No hay próximas celebraciones";
+    dateEl.textContent="";
+    return;
+  }
+  const sameDay=candidates.filter(item=>item.date.getTime()===next.date.getTime());
+  nameEl.textContent=sameDay.map(item=>personDisplayName(item.person)).join(", ");
+  dateEl.textContent=`${next.type==="birthday"?"🎂":"😇"} ${next.date.getDate()} de ${MONTHS[next.date.getMonth()].toLowerCase()}`;
+}
+function renderNextReminder(){
+  const now=Date.now(),rs=data.reminders.filter(r=>!r.done&&new Date(`${r.date}T${r.time||"23:59"}`).getTime()>=now).sort((a,b)=>new Date(`${a.date}T${a.time||"23:59"}`)-new Date(`${b.date}T${b.time||"23:59"}`)),r=rs[0];
+  $("#nextReminderTitle").textContent=r?reminderDisplayTitle(r.title):"No hay recordatorios";
+  $("#nextReminderDate").textContent=r?`${r.date}${r.time?" · "+r.time:""}`:"Añade uno desde Recordatorios";
+}
+
+function renderContacts(){
+  const c=$("#contactsList");
+  const q=($("#agendaSearch")?.value||"").trim().toLowerCase();
+
+  const people=data.people.filter(p => !p.calendarOnly).filter(p =>
+    [personDisplayName(p),p.name,p.phone,p.email,p.address,p.address2]
+      .some(v => String(v||"").toLowerCase().includes(q))
+  );
+
+  if(!people.length){
+    c.innerHTML=`<div class="empty">
+      ${q
+        ? "No hemos encontrado a nadie con esa búsqueda."
+        : "Todavía no hay familiares en la agenda."}
+    </div>`;
+    return;
+  }
+
+  c.innerHTML=people.map(p=>{
+
+    const addresses=[p.address,p.address2].filter(Boolean);
+
+    const addressHtml=addresses.map((address,i)=>{
+
+      if(address==="Con Dios"){
+        return `<div>🕊️ Con Dios</div>`;
+      }
+
+      return `
+        <div class="address-line">
+          📍 ${esc(address)}
+          <a
+            class="map-action"
+            target="_blank"
+            rel="noopener"
+            href="${mapsUrl(address)}"
+          >
+            📍 Cómo llegar${addresses.length>1 ? ` (${i+1})` : ""}
+          </a>
+        </div>
+      `;
+    }).join("");
+
+    const actions=[];
+
+    if(p.phone){
+      actions.push(`
+        <a href="tel:${esc(p.phone)}">
+          📞 Llamar
+        </a>
+      `);
+    }
+
+    if(p.email){
+      actions.push(`
+        <a href="mailto:${esc(p.email)}">
+          ✉️ Email
+        </a>
+      `);
+    }
+
+    return `
+      <article class="contact-card">
+
+        <div class="contact-avatar">
+          ${esc(initials(personDisplayName(p)))}
+        </div>
+
+        <div class="contact-body">
+
+          <strong>${esc(personDisplayName(p))}</strong>
+
+          <div class="contact-detail">
+
+            ${p.birthday
+              ? `🎂 ${formatBirthday(p.birthday)}`
+              : ""}
+
+            ${p.saint
+              ? `<br>😇 Santo: ${esc(p.saint)}`
+              : ""}
+
+            ${addressHtml}
+
+            ${p.phone
+              ? `<br>📞 ${esc(p.phone)}`
+              : ""}
+
+            ${p.email
+              ? `<br>✉️ ${esc(p.email)}`
+              : ""}
+
+          </div>
+
+          <div class="contact-actions">
+            ${actions.join("")}
+          </div>
+
+        </div>
+
+      </article>
+    `;
+
+  }).join("");
+}
+
+function formatBirthday(v){const d=new Date(v+"T00:00:00");return `${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()}`}
+
+// Limpia la dirección únicamente para Google Maps.
+// Conserva calle + número + código postal + ciudad y elimina el piso/puerta.
+// La dirección completa sigue mostrándose en la Agenda.
+function mapsAddress(address){
+  const parts = String(address || "")
+    .split(",")
+    .map(p => p.trim())
+    .filter(Boolean);
+
+  const cpIndex = parts.findIndex(p => /^\d{5}$/.test(p));
+
+  if (cpIndex >= 2) {
+    return [
+      ...parts.slice(0, 2),
+      ...parts.slice(cpIndex)
+    ].join(", ");
+  }
+
+  return address;
+}
+
+function mapsUrl(address){
+  const cleanAddress = mapsAddress(address);
+
+  return "https://www.google.com/maps/dir/?api=1&destination="
+    + encodeURIComponent(cleanAddress)
+    + "&travelmode=driving";
+}
+
+function renderCalendarSearch(query){
+  const c=$("#calendarSearchResults");if(!c)return;
+  const q=String(query||"").trim().toLowerCase();
+  if(!q){c.innerHTML="";return}
+  const results=[];
+  data.people.forEach((p,index)=>{
+    const name=personDisplayName(p).toLowerCase();
+    if(!name.includes(q))return;
+    const b=birthdayDate(p,data.year),s=saintDateFor(p,data.year);
+    if(b)results.push({index,type:"birthday",icon:"🎂",label:"Cumpleaños",day:b.getDate(),month:b.getMonth(),person:p});
+    if(s)results.push({index,type:"saint",icon:"saint",label:"Santo",day:s.getDate(),month:s.getMonth(),person:p});
+  });
+  if(!results.length){c.innerHTML=`<div class="empty">No hemos encontrado a nadie con ese nombre.</div>`;return}
+  c.innerHTML=results.map(r=>`<button class="search-result" data-search-person="${r.index}" data-search-month="${r.month}"><span>${r.icon==="saint"?"😇":r.icon}</span><div><strong>${esc(r.person.name)}</strong><small>${r.label}: ${r.day} de ${MONTHS[r.month].toLowerCase()}</small></div></button>`).join("");
+  c.querySelectorAll("[data-search-person]").forEach(b=>b.onclick=()=>{
+    viewDate=new Date(data.year,Number(b.dataset.searchMonth),1);
+    render();
+    document.querySelector("#calendarView .calendar-section")?.scrollIntoView({behavior:"smooth"});
+  });
+}
+
+function renderReminders(){
+  const c=$("#remindersList"),rs=[...data.reminders].sort((a,b)=>new Date(`${a.date}T${a.time||"23:59"}`)-new Date(`${b.date}T${b.time||"23:59"}`));
+  if(!rs.length){c.innerHTML=`<div class="empty">No tienes recordatorios todavía.</div>`;return}
+  c.innerHTML=rs.map((r,i)=>`<article class="reminder-item ${r.done?"completed":""}">
+    <div class="reminder-main"><div class="reminder-icon">🔔</div><div><strong>${esc(reminderDisplayTitle(r.title))}</strong><span>${esc(r.date)}${r.time?" · "+esc(r.time):""}${r.note?" · "+esc(r.note):""}</span></div></div>
+    <div class="reminder-actions"><button class="edit-btn" data-edit="${i}" aria-label="Modificar">✎</button><button class="done-btn" data-done="${i}" aria-label="Marcar completado">${r.done?"↩":"✓"}</button><button class="delete-btn" data-delete="${i}" aria-label="Eliminar">×</button></div>
+  </article>`).join("");
+  c.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
+    const r=rs[Number(b.dataset.edit)];
+    openReminder(r);
+  });
+  c.querySelectorAll("[data-done]").forEach(b=>b.onclick=()=>{
+    const r=rs[Number(b.dataset.done)],real=data.reminders.indexOf(r);
+    data.reminders[real].done=!data.reminders[real].done;saveReminders().finally(render);
+  });
+  c.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{
+    const r=rs[Number(b.dataset.delete)];
+    data.reminders.splice(data.reminders.indexOf(r),1);saveReminders().finally(render);
+  });
+}
+
+let reminderPeopleOptions=[];
+function populateReminderPeople(){
+  const select=$("#reminderPerson");if(!select)return;
+  const excludedFromCongratulations=new Set(["modesto","pilar"]);
+  reminderPeopleOptions=data.people
+    .map((p,i)=>({p,i}))
+    .filter(({p})=>!p.calendarOnly)
+    .filter(({p})=>!excludedFromCongratulations.has(String(p.name||"").trim().toLocaleLowerCase("es")))
+    .sort((a,b)=>{
+      const aConDios=/\\bcon\\s+dios\\b/i.test(String(a.p.address||""));
+      const bConDios=/\\bcon\\s+dios\\b/i.test(String(b.p.address||""));
+      return Number(aConDios)-Number(bConDios);
+    });
+  $("#reminderPersonSearch").value="";
+  filterReminderPeople("");
+  updateReminderDate();
+}
+function filterReminderPeople(query){
+  const select=$("#reminderPerson");if(!select)return;
+  const previous=select.value;
+  const q=String(query||"").trim().toLocaleLowerCase("es");
+  const matches=reminderPeopleOptions.filter(({p})=>p.name.toLocaleLowerCase("es").includes(q));
+  select.innerHTML=matches
+    .map(({p,i})=>`<option value="${i}">${esc(p.name)}</option>`)
+    .join("");
+  if(matches.some(({i})=>String(i)===previous)) select.value=previous;
+  else if(matches.length) select.value=String(matches[0].i);
+  updateReminderDate();
+}
+function updateReminderDate(){
+  const p=data.people[Number($("#reminderPerson")?.value||0)],type=$("#reminderType")?.value;
+  if(!p||!type)return;
+  const d=nextAnnualDate(p,type,new Date());
+  if(!d)return;
+  $("#reminderDate").value=dateKey(d.getFullYear(),d.getMonth()+1,d.getDate());
+  $("#reminderPreview").textContent=`Se guardará para el próximo ${type==="birthday"?"cumpleaños":"santo"} de ${p.name}.`;
+}
+function openReminder(reminder=null){
+  EDITING_REMINDER_ID = reminder?.id || "";
+  $("#reminderForm").reset();
+  populateReminderPeople();
+  if(!reminder && $("#reminderType")){
+    $("#reminderType").value="birthday";
+    $("#reminderType").selectedIndex=0;
+  }
+  if(reminder){
+    const personIndex=data.people.findIndex(p=>{
+      const expected=`${p.name} ${reminder.type==="saint"?"santo":"cumpleaños"}`;
+      const legacyExpected=`${p.name} · ${reminder.type==="saint"?"santo":"cumpleaños"}`;
+      return expected===reminder.title || legacyExpected===reminder.title;
+    });
+    if(personIndex>=0){
+      $("#reminderPerson").value=String(personIndex);
+      $("#reminderPersonSearch").value=data.people[personIndex].name;
+      filterReminderPeople(data.people[personIndex].name);
+      $("#reminderPerson").value=String(personIndex);
+    }
+    if($("#reminderType")) $("#reminderType").value=reminder.type||"birthday";
+    if($("#reminderDate")) $("#reminderDate").value=reminder.date||"";
+    if($("#reminderTime")) $("#reminderTime").value=reminder.time||"";
+    if($("#reminderNote")) $("#reminderNote").value=reminder.note||"";
+    $("#reminderDialog h2").textContent="Modificar recordatorio";
+    $("#reminderForm button[type=submit]").textContent="Guardar cambios";
+  }else{
+    $("#reminderDialog h2").textContent="No olvidarlo";
+    $("#reminderForm button[type=submit]").textContent="Guardar recordatorio";
+  }
+  $("#reminderDialog").showModal();
+}
+function checkDueReminders(){
+  const now=new Date();
+  const key=dateKey(now.getFullYear(),now.getMonth()+1,now.getDate());
+  if(!REMINDER_USER_UID)return;
+  const popup=$("#birthdayPopup");
+  if(!popup || popup.open)return;
+
+  const popupKey=popupStorageKey();
+  let shown=[];
+  try{
+    shown=JSON.parse(localStorage.getItem(popupKey)||"[]");
+    if(!Array.isArray(shown))shown=[];
+  }catch(e){shown=[]}
+
+  const due=data.reminders
+    .filter(r=>{
+      if(r.done || r.date!==key)return false;
+      const id=String(r.id||`${r.title}-${r.date}`);
+      if(shown.includes(id))return false;
+      // Si no se indicó hora, el recordatorio puede mostrarse durante ese día.
+      // Si hay hora, esperamos hasta que llegue.
+      if(r.time){
+        const [hours,minutes]=String(r.time).split(":").map(Number);
+        if(now.getHours()*60+now.getMinutes()<hours*60+minutes)return false;
+      }
+      return true;
+    })
+    .sort((a,b)=>String(a.time||"00:00").localeCompare(String(b.time||"00:00")));
+
+  if(!due.length)return;
+  const r=due[0],id=String(r.id||`${r.title}-${r.date}`);
+  $("#popupTitle").textContent="No te olvides de felicitar a...";
+  $("#popupText").textContent=[reminderDisplayTitle(r.title),r.note].filter(Boolean).join(" · ");
+  popup.dataset.reminderId=id;
+  popup.showModal();
+  // Se marca como mostrado solo cuando la ventana se ha abierto correctamente.
+  shown.push(id);
+  try{localStorage.setItem(popupKey,JSON.stringify(shown.slice(-100)))}catch(e){}
+}
+function switchView(view){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===view));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===view+"View"));
+}
+window.switchView=switchView;
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>switchView(t.dataset.view));
+$("#prevMonth").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);render()};
+$("#nextMonth").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);render()};
+function goToday(){viewDate=new Date(new Date().getFullYear(),new Date().getMonth(),1);switchView("calendar");render();window.scrollTo({top:0,behavior:"smooth"})}
+$("#todayBtn").onclick=goToday;$("#monthToday").onclick=goToday;
+
+$("#calendarSearch")?.addEventListener("input",e=>renderCalendarSearch(e.target.value));
+$("#agendaSearch")?.addEventListener("input",()=>renderContacts());
+
+$("#addReminder")?.addEventListener("click",openReminder);
+$("#closeReminder")?.addEventListener("click",()=>$("#reminderDialog").close());
+$("#cancelReminder")?.addEventListener("click",()=>$("#reminderDialog").close());
+$("#reminderPerson")?.addEventListener("change",updateReminderDate);
+$("#reminderPersonSearch")?.addEventListener("input",e=>filterReminderPeople(e.target.value));
+$("#reminderType")?.addEventListener("change",updateReminderDate);
+$("#reminderForm")?.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!REMINDER_USER_UID)return;
+  const i=Number($("#reminderPerson").value),p=data.people[i],type=$("#reminderType").value;
+  if(!p)return;
+  const d=$("#reminderDate").value;
+  const rawTime=$("#reminderTime").value.trim();
+  // Acepta los separadores que suelen ofrecer los teclados móviles y los normaliza a HH:MM.
+  const time=rawTime.replace(/[.,]/g,":");
+  if(time&&!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time)){
+    alert("Introduce la hora en formato de 24 horas, por ejemplo 11:00 o 11.00.");
+    $("#reminderTime").focus();
+    return;
+  }
+  const normalizedTime=time?time.padStart(5,"0"):"";
+  const title=`${p.name} ${type==="birthday"?"cumpleaños":"santo"}`;
+  if(EDITING_REMINDER_ID){
+    const r=data.reminders.find(x=>x.id===EDITING_REMINDER_ID);
+    if(r){
+      r.title=title; r.date=d; r.time=normalizedTime; r.note=$("#reminderNote").value.trim(); r.type=type;
+    }
+  }else{
+    data.reminders.push({
+      id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      title,date:d,time:normalizedTime,note:$("#reminderNote").value.trim(),done:false,type
+    });
+  }
+  saveReminders().finally(()=>{ EDITING_REMINDER_ID=""; $("#reminderDialog").close(); render(); });
+});
+
+$("#closeBirthdayPopup")?.addEventListener("click",()=>{
+  $("#birthdayPopup").close();
+  setTimeout(checkDueReminders,250);
+});
+
+
+
+/* =========================
+   NAVEGACIÓN DE ADMINISTRACIÓN
+   ========================= */
+const _switchView=switchView;
+switchView=function(view){
+  if(view==="admin" && !window.ZSF_IS_ADMIN){
+    _switchView("calendar");
+    return;
+  }
+  _switchView(view);
+};
+
+// Actualización automática de la PWA.
+// Comprueba al abrir y cada vez que la app vuelve a primer plano.
+// El service worker nuevo toma el control y la app se recarga una sola vez.
+if("serviceWorker" in navigator){
+  let refreshingForUpdate=false;
+  let lastUpdateCheck=0;
+  let updateRegistration=null;
+
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(refreshingForUpdate) return;
+    refreshingForUpdate=true;
+    window.location.reload();
+  });
+
+  async function checkPwaUpdate(force=false){
+    const now=Date.now();
+    if(!updateRegistration || (!force && now-lastUpdateCheck<60000)) return;
+    lastUpdateCheck=now;
+    try{
+      await updateRegistration.update();
+      if(updateRegistration.waiting){
+        updateRegistration.waiting.postMessage({type:"SKIP_WAITING"});
+      }
+    }catch(error){
+      console.warn("ZeroStressFamily: no se pudo comprobar la actualización de la PWA.",error);
+    }
+  }
+
+  window.addEventListener("load",async()=>{
+    try{
+      updateRegistration=await navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"});
+      await checkPwaUpdate(true);
+      if(updateRegistration.waiting){
+        updateRegistration.waiting.postMessage({type:"SKIP_WAITING"});
+      }
+    }catch(error){
+      console.warn("ZeroStressFamily: no se pudo registrar la actualización de la PWA.",error);
+    }
+  });
+
+  window.addEventListener("pageshow",()=>checkPwaUpdate());
+  window.addEventListener("focus",()=>checkPwaUpdate());
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible") checkPwaUpdate();
+  });
+}
+
+render();
+// ZeroStressFamily siempre inicia en Calendario, sin restaurar la última sección visitada.
+switchView("calendar");
+// Comprueba los recordatorios periódicamente mientras la app está abierta.
+setInterval(checkDueReminders,15000);
+
+

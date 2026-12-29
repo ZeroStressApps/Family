@@ -1,0 +1,16 @@
+{
+  "name": "ZeroStressFamily",
+  "short_name": "ZeroStressFamily",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff8ec",
+  "theme_color": "#A8CBB7",
+  "icons": [
+    {
+      "src": "assets/zerostressfamily-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
