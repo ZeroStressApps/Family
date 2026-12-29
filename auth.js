@@ -12,7 +12,14 @@
 
   function setLocked(value){document.body.classList.toggle("zsf-locked",!!value);}
   function readData(){
-    try{const raw=localStorage.getItem(STORAGE_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}
+    try{
+      let raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw){
+        raw=localStorage.getItem("zerostressfamily-family-data-v1");
+        if(raw)localStorage.setItem(STORAGE_KEY,raw);
+      }
+      return raw?JSON.parse(raw):null;
+    }catch(e){return null;}
   }
   function saveData(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d));}
   function enterFamily(d){
