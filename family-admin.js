@@ -153,7 +153,7 @@
         ["Ana Pérez","15/04/1980","26/07","600123456","ana@email.com","Calle Mayor 1","Ejemplo","","","Luis Pérez"],
         ["Luis Pérez","02/09/1978","","600654321","luis@email.com","Calle Mayor 1","","","","Ana Pérez"]
       ];
-      const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
+      const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
       const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
       const url=URL.createObjectURL(blob),a=document.createElement("a");
       a.href=url;a.download="Plantilla-miembros-ZeroStressFamily.csv";a.click();URL.revokeObjectURL(url);
@@ -170,7 +170,7 @@
         if(!sheet)throw new Error("El archivo no contiene ninguna hoja.");
         const rows=XLSX.utils.sheet_to_json(sheet,{defval:"",raw:true});
         if(!rows.length)throw new Error("La hoja está vacía.");
-        const normalize=value=>String(value??"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+        const normalize=value=>String(value??"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
         const columns={
           name:["nombre","nombreyapellidos","nombrecompleto"],
           birthday:["cumpleanos","fechadenacimiento","nacimiento"],
@@ -200,9 +200,9 @@
             if(d)return [d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-");
           }
           const s=String(value??"").trim();if(!s)return "";
-          let m=s.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
+          let m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
           if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
-          if(/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return s;
+          if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
           return "";
         };
         const people=getData().people||[];
@@ -214,7 +214,7 @@
           const birthday=dateValue(r.birthday);
           if(r.birthday&&!birthday){errors.push("Fila "+r.rowNumber+": fecha de nacimiento no válida.");return;}
           const saint=String(r.saint??"").trim();
-          if(saint&&!/^(0?[1-9]|[12]\\d|3[01])\\/(0?[1-9]|1[0-2])$/.test(saint)){errors.push("Fila "+r.rowNumber+": santo debe tener formato día/mes.");return;}
+          if(saint&&!/^(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])$/.test(saint)){errors.push("Fila "+r.rowNumber+": santo debe tener formato día/mes.");return;}
           const p={id:"person-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),name,birthday,saint,phone:String(r.phone??"").trim(),email:String(r.email??"").trim(),address:String(r.address??"").trim(),notes:String(r.notes??"").trim(),parent1Id:"",parent2Id:"",partnerId:"",_parent1:String(r.parent1??"").trim(),_parent2:String(r.parent2??"").trim(),_partner:String(r.partner??"").trim(),_row:r.rowNumber};
           additions.push(p);byName.set(key,p);
         });
@@ -230,8 +230,8 @@
           delete p._parent1;delete p._parent2;delete p._partner;delete p._row;
         });
         if(!additions.length)throw new Error(errors.length?errors.slice(0,5).join(" "):"No hay miembros nuevos para importar.");
-        const detail="Se añadirán "+additions.length+" miembros. Los existentes se conservarán."+ (errors.length?"\\n\\nAvisos: "+errors.slice(0,8).join("\\n"):"");
-        if(!confirm(detail+"\\n\\n¿Continuar?"))return;
+        const detail="Se añadirán "+additions.length+" miembros. Los existentes se conservarán."+ (errors.length?"\n\nAvisos: "+errors.slice(0,8).join("\n"):"");
+        if(!confirm(detail+"\n\n¿Continuar?"))return;
         const d=getData();d.people=[...(d.people||[]),...additions];persist();
         message("Importación completada: "+additions.length+" miembros añadidos."+(errors.length?" Revisa "+errors.length+" avisos en el archivo.":""));
       }catch(err){message(err.message||"No se pudo leer el archivo.",true);}
