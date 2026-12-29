@@ -176,7 +176,7 @@ select{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px soli
 }
 
 
-/* ===== ACCESO CELAM ===== */
+/* ===== ACCESO ===== */
 .auth-tabs{display:flex;gap:6px;background:#F7F5EE;padding:5px;border-radius:14px;margin:20px 0 18px;}
 .auth-tab{flex:1;border:0;background:transparent;color:var(--muted);padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer;}
 .auth-tab.active{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(68,77,71,.10);}
@@ -871,7 +871,7 @@ select{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px soli
   }
 }
 
-/* CELAM authorization and consent gate */
+/* Authorization and consent gate */
 body.zsf-locked .topbar, body.zsf-locked .user-bar, body.zsf-locked .tabs, body.zsf-locked main, body.zsf-locked footer { display:none !important; }
 .privacy-policy-copy { max-height: 34vh; overflow:auto; line-height:1.5; color:var(--ink); font-size:14px; margin: 8px 0 14px; }
 .privacy-check { display:flex !important; grid-template-columns:none !important; align-items:flex-start; gap:10px !important; line-height:1.45; font-size:14px !important; font-weight:500 !important; margin:12px 0; }
@@ -886,7 +886,7 @@ body.zsf-locked .topbar, body.zsf-locked .user-bar, body.zsf-locked .tabs, body.
 @media(max-width:700px){.admin-access-actions{display:grid;grid-template-columns:1fr}.admin-access-actions select{width:100%;min-width:0}}
 
 
-/* ===== RESTYLING MÓVIL CELAM: noviembre 2026 ===== */
+/* ===== AJUSTES DE DISEÑO MÓVIL ===== */
 /* La versión de escritorio conserva su diseño; estos ajustes solo afectan a móvil. */
 .tabs{grid-template-columns:repeat(3,minmax(0,1fr));}
 @media (max-width:600px){
