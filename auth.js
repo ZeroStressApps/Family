@@ -1,6 +1,6 @@
 (function(){
   "use strict";
-  const STORAGE_KEY="zerostressfamily-family-data-v1";
+  const STORAGE_KEY="zerostressfamily-family-data-v2";
   const authScreen=document.getElementById("authScreen");
   const userBar=document.getElementById("userBar");
   const currentUserName=document.getElementById("currentUserName");
