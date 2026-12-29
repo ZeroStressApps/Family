@@ -7,8 +7,8 @@ function dailyCelebrationPhrase(date=new Date()){
   return DAILY_CELEBRATION_PHRASES[index];
 }
 let activeMonthDetailTab="dates";
-const REMINDERS_KEY="zerostressfamily-reminders-v1";
-const POPUP_KEY="zerostressfamily-shown-reminders-v1";
+const REMINDERS_KEY="zerostressfamily-reminders-v2";
+const POPUP_KEY="zerostressfamily-shown-reminders-v2";
 function reminderDisplayTitle(title){return String(title||"").replace(/\s·\s/g," ");}
 let REMINDER_USER_UID="";
 let REMINDER_USER_NAME="";
