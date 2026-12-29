@@ -72,7 +72,8 @@
     $("memberPhoneInput").value=p.phone||"";$("memberEmailInput").value=p.email||"";
     $("memberAddressInput").value=p.address||"";$("memberNotesInput").value=p.notes||"";
     renderRelationshipOptions();
-    $("memberParent1Input").value=p.parent1Id||"";$("memberParent2Input").value=p.parent2Id||"";\n    $("memberPartnerInput").value=p.partnerId||"";
+    $("memberParent1Input").value=p.parent1Id||"";$("memberParent2Input").value=p.parent2Id||"";
+    $("memberPartnerInput").value=p.partnerId||"";
     $("saveMemberBtn").textContent="Guardar cambios";$("cancelMemberEdit").hidden=false;
     $("memberForm").scrollIntoView({behavior:"smooth",block:"center"});
   }
@@ -136,7 +137,11 @@
   window.ZSF_RENDER_CHALLENGES=renderChallenges;
   window.ZSF_LOAD_LOCAL_DATA=function(){
     try{
-      const raw=localStorage.getItem(STORAGE_KEY);
+      let raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw){
+        raw=localStorage.getItem("zerostressfamily-family-data-v1");
+        if(raw)localStorage.setItem(STORAGE_KEY,raw);
+      }
       return raw?JSON.parse(raw):null;
     }catch(e){return null;}
   };
