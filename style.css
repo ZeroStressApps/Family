@@ -1173,6 +1173,9 @@ body.zsf-locked .topbar, body.zsf-locked .user-bar, body.zsf-locked .tabs, body.
 .tree-generation{display:grid;gap:12px}
 .tree-generation-label{display:block;text-align:center;text-transform:uppercase;letter-spacing:.09em;font-size:11px;font-weight:750;color:var(--muted)}
 .tree-generation-people{display:flex;justify-content:center;align-items:stretch;flex-wrap:wrap;gap:14px}
+.tree-couple{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;border:1px solid #d9e8dd;border-radius:22px;background:#f5faf6}
+.tree-couple-link{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e5f0e9;font-size:17px}
+@media(max-width:520px){.tree-couple{gap:4px;padding:5px}.tree-couple .tree-person-card{min-width:115px;padding:12px 8px}.tree-couple-link{width:24px;height:24px;font-size:14px}}
 .tree-person-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:155px;max-width:230px;padding:16px 14px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 5px 18px rgba(45,65,55,.07);text-align:center}
 .tree-person-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e5f0e9;color:#345a47;font-weight:800}
 .tree-person-card strong{font-size:14px}
