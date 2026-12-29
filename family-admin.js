@@ -147,6 +147,96 @@
   };
   window.ZSF_SAVE_LOCAL_DATA=function(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d));};
   document.addEventListener("DOMContentLoaded",()=>{
+    $("downloadMembersTemplate")?.addEventListener("click",()=>{
+      const rows=[
+        ["Nombre","Cumpleaños","Santo","Teléfono","Correo","Dirección","Notas","Progenitor 1","Progenitor 2","Pareja de"],
+        ["Ana Pérez","15/04/1980","26/07","600123456","ana@email.com","Calle Mayor 1","Ejemplo","","","Luis Pérez"],
+        ["Luis Pérez","02/09/1978","","600654321","luis@email.com","Calle Mayor 1","","","","Ana Pérez"]
+      ];
+      const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\\r\\n");
+      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+      const url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="Plantilla-miembros-ZeroStressFamily.csv";a.click();URL.revokeObjectURL(url);
+      setMessage("membersImportMessage","Plantilla descargada. Puedes abrirla y editarla con Excel.");
+    });
+    $("membersExcelFile")?.addEventListener("change",async e=>{
+      const file=e.target.files?.[0];if(!file)return;
+      const message=(msg,error=false)=>setMessage("membersImportMessage",msg,error);
+      try{
+        if(!window.XLSX)throw new Error("No se ha podido cargar el lector de Excel. Comprueba la conexión e inténtalo de nuevo.");
+        const buffer=await file.arrayBuffer();
+        const workbook=XLSX.read(buffer,{type:"array",cellDates:true});
+        const sheet=workbook.Sheets[workbook.SheetNames[0]];
+        if(!sheet)throw new Error("El archivo no contiene ninguna hoja.");
+        const rows=XLSX.utils.sheet_to_json(sheet,{defval:"",raw:true});
+        if(!rows.length)throw new Error("La hoja está vacía.");
+        const normalize=value=>String(value??"").trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+        const columns={
+          name:["nombre","nombreyapellidos","nombrecompleto"],
+          birthday:["cumpleanos","fechadenacimiento","nacimiento"],
+          saint:["santo","santodia"],
+          phone:["telefono","movil"],
+          email:["correo","correoelectronico","email"],
+          address:["direccion","domicilio"],
+          notes:["notas","observaciones"],
+          parent1:["progenitor1","madre","madreprogenitor1"],
+          parent2:["progenitor2","padre","padreprogenitor2"],
+          partner:["parejade","pareja","conyuge","matrimonio"]
+        };
+        const keyMap=new Map(Object.entries(columns).flatMap(([key,aliases])=>aliases.map(alias=>[alias,key])));
+        const prepared=rows.map((row,index)=>{
+          const values={};
+          Object.entries(row).forEach(([header,value])=>{const key=keyMap.get(normalize(header));if(key)values[key]=value;});
+          values.rowNumber=index+2;
+          return values;
+        });
+        const valid=prepared.filter(r=>String(r.name??"").trim());
+        const errors=prepared.filter(r=>!String(r.name??"").trim()).map(r=>"Fila "+r.rowNumber+": falta el nombre.");
+        if(!valid.length)throw new Error("No se ha encontrado ninguna fila con la columna Nombre. Descarga y utiliza la plantilla.");
+        const dateValue=value=>{
+          if(value instanceof Date&&!isNaN(value))return value.toISOString().slice(0,10);
+          if(typeof value==="number"&&value>0){
+            const d=XLSX.SSF.parse_date_code(value);
+            if(d)return [d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-");
+          }
+          const s=String(value??"").trim();if(!s)return "";
+          let m=s.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
+          if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+          if(/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return s;
+          return "";
+        };
+        const people=getData().people||[];
+        const byName=new Map(people.map(p=>[normalize(p.name),p]));
+        const additions=[];
+        valid.forEach(r=>{
+          const name=String(r.name).trim(),key=normalize(name);
+          if(byName.has(key)){errors.push("Fila "+r.rowNumber+": "+name+" ya existe y se ha omitido.");return;}
+          const birthday=dateValue(r.birthday);
+          if(r.birthday&&!birthday){errors.push("Fila "+r.rowNumber+": fecha de nacimiento no válida.");return;}
+          const saint=String(r.saint??"").trim();
+          if(saint&&!/^(0?[1-9]|[12]\\d|3[01])\\/(0?[1-9]|1[0-2])$/.test(saint)){errors.push("Fila "+r.rowNumber+": santo debe tener formato día/mes.");return;}
+          const p={id:"person-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),name,birthday,saint,phone:String(r.phone??"").trim(),email:String(r.email??"").trim(),address:String(r.address??"").trim(),notes:String(r.notes??"").trim(),parent1Id:"",parent2Id:"",partnerId:"",_parent1:String(r.parent1??"").trim(),_parent2:String(r.parent2??"").trim(),_partner:String(r.partner??"").trim(),_row:r.rowNumber};
+          additions.push(p);byName.set(key,p);
+        });
+        const all=[...people,...additions];
+        const findByName=name=>name?byName.get(normalize(name)):null;
+        additions.forEach(p=>{
+          const p1=findByName(p._parent1),p2=findByName(p._parent2),partner=findByName(p._partner);
+          if(p._parent1&&!p1)errors.push("Fila "+p._row+": no se encuentra el progenitor 1 «"+p._parent1+"».");
+          if(p._parent2&&!p2)errors.push("Fila "+p._row+": no se encuentra el progenitor 2 «"+p._parent2+"».");
+          if(p1&&p1.id!==p.id)p.parent1Id=p1.id;
+          if(p2&&p2.id!==p.id)p.parent2Id=p2.id;
+          if(partner&&partner.id!==p.id){p.partnerId=partner.id;partner.partnerId=p.id;}
+          delete p._parent1;delete p._parent2;delete p._partner;delete p._row;
+        });
+        if(!additions.length)throw new Error(errors.length?errors.slice(0,5).join(" "):"No hay miembros nuevos para importar.");
+        const detail="Se añadirán "+additions.length+" miembros. Los existentes se conservarán."+ (errors.length?"\\n\\nAvisos: "+errors.slice(0,8).join("\\n"):"");
+        if(!confirm(detail+"\\n\\n¿Continuar?"))return;
+        const d=getData();d.people=[...(d.people||[]),...additions];persist();
+        message("Importación completada: "+additions.length+" miembros añadidos."+(errors.length?" Revisa "+errors.length+" avisos en el archivo.":""));
+      }catch(err){message(err.message||"No se pudo leer el archivo.",true);}
+      finally{e.target.value="";}
+    });
     $("familySettingsForm")?.addEventListener("submit",e=>{
       e.preventDefault();const d=getData();
       d.familyName=$("familyNameInput").value.trim();
