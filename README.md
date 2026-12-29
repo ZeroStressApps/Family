@@ -7,7 +7,7 @@ ZeroStressFamily es una aplicación configurable para organizar la información 
 - Calendario familiar con cumpleaños y santos.
 - Agenda con teléfonos, correos y direcciones.
 - Recordatorios personales.
-- Árbol genealógico dinámico a partir de los parentescos configurados.
+- Árbol genealógico dinámico con relaciones de progenitores y parejas/matrimonios.
 - Administración de la identidad familiar.
 - Alta, edición y eliminación de miembros.
 - Avisos familiares con fecha y hora de activación.
