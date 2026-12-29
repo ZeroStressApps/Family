@@ -102,7 +102,7 @@
     });
     const personCard=p=>{
       const parents=[p.parent1Id,p.parent2Id].map(id=>byId.get(id)?.name).filter(Boolean);
-      return `<article class="tree-person-card"><span class="tree-person-avatar">${esc((p.name||"?").split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())}</span><strong>${esc(p.name)}</strong>${p.birthday?`<small>🎂 ${esc(p.birthday.slice(5).split("-").reverse().join("/"))}</small>`:""}${p.saint?`<small>😇 ${esc(p.saint)}</small>`:""}${parents.length?`<small class="tree-parentage">Hijo/a de ${esc(parents.join(" y "))}</small>`:""}</article>`;
+      return `<article class="tree-person-card"><span class="tree-person-avatar">${esc((p.name||"?").split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())}</span><strong>${esc(p.name)}</strong>${p.birthday?`<small>🎂 ${esc(p.birthday.slice(5).split("-").reverse().join("/"))}</small>`:""}${p.saint?`<small>😇 ${esc(p.saint)}</small>`:""}${parents.length?`<small class="tree-parentage">Hijo/a de ${esc(parents.join(" y "))}</small>`:""}</article>`;
     };
     canvas.innerHTML=[...generations.keys()].sort((a,b)=>a-b).map(level=>`
       <section class="tree-generation">
