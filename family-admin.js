@@ -2,7 +2,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const STORAGE_KEY = "zerostressfamily-family-data-v1";
+  const STORAGE_KEY = "zerostressfamily-family-data-v2";
   let editingMemberId = "";
 
   function getData(){ return window.ZSF_GET_DATA ? window.ZSF_GET_DATA() : {}; }
@@ -252,7 +252,7 @@
     $("resetFamilyData")?.addEventListener("click",()=>{
       if(!confirm("Se borrarán los miembros, fechas, avisos y configuración de esta familia en este navegador. ¿Continuar?"))return;
       const d={familyName:"Mi familia",theme:"Nuestra historia, nuestros momentos",year:new Date().getFullYear(),people:[],reminders:[],notices:[],challenges:[],modules:{challenges:false}};
-      try{localStorage.removeItem("zerostressfamily-reminders-v1:local-family-admin");localStorage.removeItem("zerostressfamily-shown-reminders-v1:local-family-admin");}catch(e){}
+      try{localStorage.removeItem("zerostressfamily-reminders-v2:local-family-admin");localStorage.removeItem("zerostressfamily-shown-reminders-v2:local-family-admin");}catch(e){}
       window.ZSF_UPDATE_DATA(d);window.ZSF_SAVE_LOCAL_DATA(d);fillSettings();clearMemberForm();renderAdminLists();
       setMessage("backupMessage","El espacio familiar se ha vaciado.");
     });
