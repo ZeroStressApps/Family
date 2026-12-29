@@ -107,6 +107,7 @@ function normalizeFamilyPeople(source){
     address2: String(person.address2||""),
     parent1Id: String(person.parent1Id||""),
     parent2Id: String(person.parent2Id||""),
+    partnerId: String(person.partnerId||""),
     notes: String(person.notes||""),
     calendarOnly: !!person.calendarOnly
   }));
