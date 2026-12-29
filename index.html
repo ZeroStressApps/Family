@@ -190,6 +190,17 @@
           <label class="zsf-wide">Notas (opcional)<textarea id="memberNotesInput" rows="2" maxlength="500"></textarea></label>
           <div class="zsf-form-actions zsf-wide"><button class="primary-button" type="submit" id="saveMemberBtn">Añadir familiar</button><button class="secondary-button" type="button" id="cancelMemberEdit" hidden>Cancelar edición</button><span id="memberFormMessage" class="auth-message" aria-live="polite"></span></div>
         </form>
+        <div class="zsf-import-panel">
+          <h4>Importar familiares desde Excel</h4>
+          <p>Prepara un Excel con una fila por persona. Puedes usar la plantilla para respetar los nombres de las columnas.</p>
+          <div class="zsf-form-actions">
+            <button type="button" class="secondary-button" id="downloadMembersTemplate">Descargar plantilla Excel (CSV)</button>
+            <label class="secondary-button" for="membersExcelFile">Seleccionar archivo Excel</label>
+            <input id="membersExcelFile" type="file" accept=".xlsx,.xls,.csv" hidden>
+          </div>
+          <small>Columnas: Nombre, Cumpleaños, Santo, Teléfono, Correo, Dirección, Notas, Progenitor 1, Progenitor 2 y Pareja de. La importación añade los miembros y no elimina los que ya existen.</small>
+          <p id="membersImportMessage" class="auth-message" aria-live="polite"></p>
+        </div>
         <div id="familyMembersAdminList" class="family-members-admin-list"></div>
       </section>
       <section class="admin-section zsf-admin-section">
@@ -296,6 +307,7 @@
 
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="family-admin.js"></script>
 <script src="auth.js"></script>
 </body>
