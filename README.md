@@ -10,6 +10,7 @@ ZeroStressFamily es una aplicación configurable para organizar la información 
 - Árbol genealógico dinámico con relaciones de progenitores y parejas/matrimonios.
 - Administración de la identidad familiar.
 - Alta, edición y eliminación de miembros.
+- Importación masiva de miembros desde Excel (.xlsx, .xls) o CSV, con plantilla descargable.
 - Avisos familiares con fecha y hora de activación.
 - Exportación e importación de datos JSON.
 - Módulo Retos opcional, desactivado por defecto.
@@ -33,7 +34,8 @@ No debe considerarse todavía una versión lista para prestar un servicio multi-
 ## Copias de seguridad
 
 - Usa **Exportar datos (.json)** desde Administración para guardar una copia.
-- Usa **Importar datos** para recuperar una copia.
+- Usa **Importar datos** para recuperar una copia JSON.
+- Usa **Importar familiares desde Excel** para añadir miembros en bloque con una hoja de cálculo. La importación no elimina los miembros existentes.
 - **Vaciar familia** elimina los datos locales de la familia activa en ese navegador.
 
 ## Estructura
