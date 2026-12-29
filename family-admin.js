@@ -35,7 +35,7 @@
     if(list){
       list.innerHTML=(d.people||[]).length?(d.people||[]).map(p=>`
         <article class="admin-challenge-row zsf-member-row">
-          <div><strong>${esc(p.name)}</strong><small>${p.birthday?"🎂 "+esc(p.birthday):"Sin cumpleaños"}${p.saint?" · 😇 "+esc(p.saint):""}</small><small>${[p.phone,p.email].filter(Boolean).map(esc).join(" · ")||"Sin datos de contacto"}</small></div>
+          <div><strong>${esc(p.name)}</strong><small>${p.birthday?"🎂 "+esc(p.birthday):"Sin cumpleaños"}${p.saint?" · 😇 "+esc(p.saint):""}${p.partnerId?` · 💍 ${esc((d.people||[]).find(x=>x.id===p.partnerId)?.name||"Pareja")}`:""}</small><small>${[p.phone,p.email].filter(Boolean).map(esc).join(" · ")||"Sin datos de contacto"}</small></div>
           <div class="zsf-row-actions"><button type="button" class="secondary-button" data-edit-member="${esc(p.id)}">Editar</button><button type="button" class="secondary-button danger-outline" data-delete-member="${esc(p.id)}">Eliminar</button></div>
         </article>`).join(""):'<div class="empty">Todavía no has añadido familiares. Empieza por ti y después incorpora el resto.</div>';
     }
