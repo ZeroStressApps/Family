@@ -1,5 +1,5 @@
 /* ZeroStressFamily PWA */
-const CACHE = "zerostressfamily-v2-20261229";
+const CACHE = "zerostressfamily-v3-20261229";
 const FILES = [
   "./","./index.html","./style.css","./data.js","./app.js","./family-admin.js",
   "./auth.js","./manifest.webmanifest","./assets/zerostressfamily-mark.svg"
