@@ -18,12 +18,14 @@
     const el=$(id); if(!el)return;
     el.textContent=msg; el.classList.toggle("error",error); el.classList.toggle("success",!!msg&&!error);
   }
-  function renderParentOptions(){
-    const d=getData(), people=d.people||[];
-    ["memberParent1Input","memberParent2Input"].forEach(id=>{
-      const el=$(id),selected=el.value;
-      if(!el)return;
-      el.innerHTML='<option value="">Sin asignar</option>'+people.filter(p=>p.id!==editingMemberId).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  function renderRelationshipOptions(){
+    const people=getData().people||[];
+    ["memberParent1Input","memberParent2Input","memberPartnerInput"].forEach(id=>{
+      const el=$(id);if(!el)return;
+      const selected=el.value;
+      el.innerHTML='<option value="">Sin asignar</option>'+people
+        .filter(p=>p.id!==editingMemberId)
+        .map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
       if(selected)el.value=selected;
     });
   }
@@ -45,7 +47,7 @@
           <div class="zsf-row-actions"><button type="button" class="secondary-button" data-edit-notice="${esc(n.id)}">Editar</button><button type="button" class="secondary-button danger-outline" data-delete-notice="${esc(n.id)}">Eliminar</button></div>
         </article>`).join(""):'<div class="empty">No hay avisos configurados.</div>';
     }
-    renderParentOptions();
+    renderRelationshipOptions();
   }
   function fillSettings(){
     const d=getData();
@@ -60,7 +62,7 @@
     if($("memberIdInput"))$("memberIdInput").value="";
     if($("saveMemberBtn"))$("saveMemberBtn").textContent="Añadir familiar";
     if($("cancelMemberEdit"))$("cancelMemberEdit").hidden=true;
-    renderParentOptions();
+    renderRelationshipOptions();
   }
   function editMember(id){
     const p=(getData().people||[]).find(x=>x.id===id); if(!p)return;
@@ -69,8 +71,8 @@
     $("memberBirthdayInput").value=p.birthday||"";$("memberSaintInput").value=p.saint||"";
     $("memberPhoneInput").value=p.phone||"";$("memberEmailInput").value=p.email||"";
     $("memberAddressInput").value=p.address||"";$("memberNotesInput").value=p.notes||"";
-    renderParentOptions();
-    $("memberParent1Input").value=p.parent1Id||"";$("memberParent2Input").value=p.parent2Id||"";
+    renderRelationshipOptions();
+    $("memberParent1Input").value=p.parent1Id||"";$("memberParent2Input").value=p.parent2Id||"";\n    $("memberPartnerInput").value=p.partnerId||"";
     $("saveMemberBtn").textContent="Guardar cambios";$("cancelMemberEdit").hidden=false;
     $("memberForm").scrollIntoView({behavior:"smooth",block:"center"});
   }
@@ -85,16 +87,29 @@
       const parents=[p.parent1Id,p.parent2Id].map(id=>byId.get(id)).filter(Boolean);
       return parents.length?1+Math.max(...parents.map(x=>depth(x,seen))):0;
     }
-    const groups=new Map();
-    people.forEach(p=>{const level=depth(p);if(!groups.has(level))groups.set(level,[]);groups.get(level).push(p);});
-    const levels=[...groups.keys()].sort((a,b)=>a-b);
-    canvas.innerHTML=levels.map(level=>`
+    const depths=new Map(people.map(p=>[p.id,depth(p)]));
+    const generations=new Map();
+    const rendered=new Set();
+    people.forEach(p=>{
+      if(rendered.has(p.id))return;
+      const partner=byId.get(p.partnerId);
+      const couple=partner&&partner.id!==p.id&&partner.partnerId===p.id;
+      const members=couple?[p,partner]:[p];
+      members.forEach(x=>rendered.add(x.id));
+      const level=Math.min(...members.map(x=>depths.get(x.id)||0));
+      if(!generations.has(level))generations.set(level,[]);
+      generations.get(level).push(members);
+    });
+    const personCard=p=>{
+      const parents=[p.parent1Id,p.parent2Id].map(id=>byId.get(id)?.name).filter(Boolean);
+      return `<article class="tree-person-card"><span class="tree-person-avatar">${esc((p.name||"?").split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())}</span><strong>${esc(p.name)}</strong>${p.birthday?`<small>🎂 ${esc(p.birthday.slice(5).split("-").reverse().join("/"))}</small>`:""}${p.saint?`<small>😇 ${esc(p.saint)}</small>`:""}${parents.length?`<small class="tree-parentage">Hijo/a de ${esc(parents.join(" y "))}</small>`:""}</article>`;
+    };
+    canvas.innerHTML=[...generations.keys()].sort((a,b)=>a-b).map(level=>`
       <section class="tree-generation">
         <span class="tree-generation-label">${level===0?"Generación de referencia":`Generación ${level+1}`}</span>
-        <div class="tree-generation-people">${groups.get(level).map(p=>{
-          const parents=[p.parent1Id,p.parent2Id].map(id=>byId.get(id)?.name).filter(Boolean);
-          return `<article class="tree-person-card"><span class="tree-person-avatar">${esc((p.name||"?").split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())}</span><strong>${esc(p.name)}</strong>${p.birthday?`<small>🎂 ${esc(p.birthday.slice(5).split("-").reverse().join("/"))}</small>`:""}${p.saint?`<small>😇 ${esc(p.saint)}</small>`:""}${parents.length?`<small class="tree-parentage">Hijo/a de ${esc(parents.join(" y "))}</small>`:""}</article>`;
-        }).join("")}</div>
+        <div class="tree-generation-people">${generations.get(level).map(pair=>pair.length===2
+          ?`<div class="tree-couple" aria-label="Pareja: ${esc(pair[0].name)} y ${esc(pair[1].name)}">${personCard(pair[0])}<span class="tree-couple-link" title="Matrimonio" aria-label="Unión de pareja">💍</span>${personCard(pair[1])}</div>`
+          :personCard(pair[0])).join("")}</div>
       </section>`).join("");
   }
   function renderNotices(){
@@ -145,9 +160,27 @@
         name,birthday:$("memberBirthdayInput").value,saint,
         phone:$("memberPhoneInput").value.trim(),email:$("memberEmailInput").value.trim(),
         address:$("memberAddressInput").value.trim(),notes:$("memberNotesInput").value.trim(),
-        parent1Id:$("memberParent1Input").value,parent2Id:$("memberParent2Input").value
+        parent1Id:$("memberParent1Input").value,parent2Id:$("memberParent2Input").value,
+        partnerId:$("memberPartnerInput").value
       };
       if(person.parent1Id===person.id||person.parent2Id===person.id){setMessage("memberFormMessage","Una persona no puede figurar como su propio progenitor.",true);return;}
+      if(person.partnerId===person.id){setMessage("memberFormMessage","Una persona no puede ser su propia pareja.",true);return;}
+      const previous=d.people.find(p=>p.id===person.id)?.partnerId||"";
+      if(previous&&previous!==person.partnerId){
+        const oldPartner=d.people.find(p=>p.id===previous);
+        if(oldPartner&&oldPartner.partnerId===person.id)oldPartner.partnerId="";
+      }
+      if(person.partnerId){
+        const newPartner=d.people.find(p=>p.id===person.partnerId);
+        if(newPartner){
+          const formerPartner=newPartner.partnerId;
+          if(formerPartner&&formerPartner!==person.id){
+            const former=d.people.find(p=>p.id===formerPartner);
+            if(former&&former.partnerId===newPartner.id)former.partnerId="";
+          }
+          newPartner.partnerId=person.id;
+        }
+      }
       if(editingMemberId){const i=d.people.findIndex(p=>p.id===editingMemberId);if(i>=0)d.people[i]=person;}
       else d.people.push(person);
       persist();clearMemberForm();setMessage("memberFormMessage","Familiar guardado.");
@@ -159,8 +192,14 @@
       if(del){
         const id=del.dataset.deleteMember;
         if(!confirm("¿Eliminar este familiar? También se quitarán sus relaciones de parentesco."))return;
-        const d=getData();d.people=d.people.filter(p=>p.id!==id);
-        d.people.forEach(p=>{if(p.parent1Id===id)p.parent1Id="";if(p.parent2Id===id)p.parent2Id="";});
+        const d=getData();
+        const removed=d.people.find(p=>p.id===id);
+        if(removed?.partnerId){
+          const partner=d.people.find(p=>p.id===removed.partnerId);
+          if(partner&&partner.partnerId===id)partner.partnerId="";
+        }
+        d.people=d.people.filter(p=>p.id!==id);
+        d.people.forEach(p=>{if(p.parent1Id===id)p.parent1Id="";if(p.parent2Id===id)p.parent2Id="";if(p.partnerId===id)p.partnerId="";});
         persist();
       }
     });
